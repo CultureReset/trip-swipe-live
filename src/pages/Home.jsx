@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useApp } from '../context/AppContext'
+import { CATEGORIES } from '../data/mockBusinesses'
+import { fetchBusinesses } from '../services/gcrApi'
+import './Home.css'
+
+export default function Home() {
+  const navigate = useNavigate()
+  const { tourist, savedPlaces, itinerary } = useApp()
+  const [businesses, setBusinesses] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchBusinesses()
+      .then(d => { if (!cancelled) setBusinesses(d) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  const greeting = () => {
+    const h = new Date().getHours()
+    if (h < 12) return 'Good morning'
+    if (h < 17) return 'Good afternoon'
+    return 'Good evening'
+  }
+
+  return (
+    <div className="home-page page safe-top safe-bottom">
+      <div className="home-header">
+        <div className="home-greeting">
+          <h2>{greeting()}{tourist?.name ? `, ${tourist.name}` : ''}! 👋</h2>
+          <p className="home-dest">
+            📍 {tourist?.destination || 'Gulf Coast'}
+            {tourist?.arrival && ` · ${new Date(tourist.arrival).toLocaleDateString('en-US', {month:'short', day:'numeric'})}`}
+            {tourist?.departure && ` – ${new Date(tourist.departure).toLocaleDateString('en-US', {month:'short', day:'numeric'})}`}
+          </p>
+        </div>
+        <button className="home-avatar" onClick={() => navigate('/profile')}>
+          {tourist?.name?.[0]?.toUpperCase() || '?'}
+        </button>
+      </div>
+
+      {tourist?.stay_status === 'looking' && (
+        <div className="stay-banner">
+          <span>🏨</span>
+          <div>
+            <div className="stay-banner-title">Still need a place to stay?</div>
+            <div className="stay-banner-sub">We'll show hotels & condos in your deck</div>
+          </div>
+          <button className="stay-banner-btn" onClick={() => navigate('/swipe/hotels')}>Browse →</button>
+        </div>
+      )}
+
+      <div className="home-stats">
+        <div className="stat">
+          <div className="stat-num">{savedPlaces.length}</div>
+          <div className="stat-label">Saved</div>
+        </div>
+        <div className="stat-divider" />
+        <div className="stat">
+          <div className="stat-num">{tourist?.trip_days || '—'}</div>
+          <div className="stat-label">Days</div>
+        </div>
+        <div className="stat-divider" />
+        <div className="stat">
+          <div className="stat-num">{itinerary ? itinerary.days.length : '—'}</div>
+          <div className="stat-label">Days Planned</div>
+        </div>
+      </div>
+
+      <button className="stay-banner" onClick={() => navigate('/groups')} style={{width:'100%',border:'none',cursor:'pointer',background:'linear-gradient(135deg,rgba(14,165,233,.15),rgba(124,106,247,.15))',borderColor:'rgba(124,106,247,.3)'}}>
+        <span>👥</span>
+        <div style={{flex:1,textAlign:'left'}}>
+          <div className="stay-banner-title">Plan with friends</div>
+          <div className="stay-banner-sub">Swipe together, see overlaps, build a shared trip</div>
+        </div>
+        <span className="stay-banner-btn">Open →</span>
+      </button>
+
+      <h3 className="section-title">What do you want to explore?</h3>
+
+      <div className="category-grid">
+        {CATEGORIES.map(cat => {
+          const count = cat.id === 'all'
+            ? businesses.length
+            : businesses.filter(b => b.category === cat.id).length
+          return (
+            <button
+              key={cat.id}
+              className="category-card"
+              style={{ '--cat-color': cat.color }}
+              onClick={() => navigate(`/swipe/${cat.id}`)}
+            >
+              <span className="cat-emoji">{cat.emoji}</span>
+              <div className="cat-label">{cat.label}</div>
+              <div className="cat-count">{count} spots</div>
+              <div className="cat-glow" />
+            </button>
+          )
+        })}
+      </div>
+
+      {savedPlaces.length >= 3 && (
+        <div className="build-banner">
+          <div>
+            <div className="build-title">Ready to plan your trip?</div>
+            <div className="build-sub">You have {savedPlaces.length} places saved</div>
+          </div>
+          <button className="btn-primary build-btn" onClick={() => navigate('/building')}>
+            Build My Itinerary ✨
+          </button>
+        </div>
+      )}
+
+      {businesses.length > 0 && (
+        <>
+          <h3 className="section-title">Trending on the Gulf Coast</h3>
+          <div className="trending-row">
+            {businesses.slice(0,3).map(b => (
+              <button key={b.id} className="trending-card" onClick={() => navigate(`/business/${b.slug}`)}>
+                {b.hero_image_url && <img src={b.hero_image_url} alt={b.name} />}
+                <div className="trending-info">
+                  <div className="trending-name">{b.name}</div>
+                  <div className="trending-meta">
+                    {b.rating ? `⭐ ${b.rating}` : ''}
+                    {b.rating && b.price_range ? ' · ' : ''}
+                    {b.price_range || ''}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
