@@ -97,7 +97,7 @@
 .list-view {
   flex: 1;
   overflow-y: auto;
-  padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(90px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -358,7 +358,7 @@
   display: flex;
   justify-content: center;
   gap: 24px;
-  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+  padding: 12px 20px calc(90px + env(safe-area-inset-bottom));
 }
 
 .action-btn {
@@ -598,4 +598,20 @@
 .card-distance {
   color: #7dd3fc;
   font-size: 11px;
+}
+
+/* ── Match badge ── */
+.card-match-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+  z-index: 2;
+  pointer-events: none;
 }

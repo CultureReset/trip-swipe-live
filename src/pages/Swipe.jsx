@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import TinderCard from 'react-tinder-card'
 import { useApp } from '../context/AppContext'
 import { CATEGORIES } from '../data/mockBusinesses'
-import { fetchBusinesses, calcDistance, formatDistance } from '../services/gcrApi'
+import { fetchBusinesses, calcDistance, formatDistance, fetchPreferences, personalizeAndSort } from '../services/gcrApi'
 import { API_BASE } from '../config'
 import './Swipe.css'
 
@@ -68,6 +68,7 @@ export default function Swipe() {
   const [smsPhone, setSmsPhone] = useState('')
   const [smsSubmitting, setSmsSubmitting] = useState(false)
   const [smsDone, setSmsDone] = useState(() => !!localStorage.getItem('gcr_sms_opted'))
+  const [prefMap, setPrefMap] = useState({})
   const swipeCountRef = useRef(0)
   const pageRef = useRef(null)
 
@@ -99,8 +100,13 @@ export default function Swipe() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    fetchBusinesses()
-      .then(all => { if (cancelled) return; setAllBusinesses(all); setLoading(false) })
+    Promise.all([fetchBusinesses(), fetchPreferences()])
+      .then(([all, prefs]) => {
+        if (cancelled) return
+        setPrefMap(prefs)
+        setAllBusinesses(all)
+        setLoading(false)
+      })
       .catch(e => { if (!cancelled) { setError(e.message); setLoading(false) } })
     return () => { cancelled = true }
   }, [])
@@ -141,11 +147,15 @@ export default function Swipe() {
       : allBusinesses.filter(b => b.category === category))
       .filter(b => !seenSlugs.includes(b.slug))
     setPool(visible)
-    setCards(shuffle(visible).slice(0, DECK_SIZE))
+    // Use personalized order if we have preference data, else shuffle
+    const sorted = Object.keys(prefMap).length
+      ? personalizeAndSort(visible, prefMap)
+      : shuffle(visible)
+    setCards(sorted.slice(0, DECK_SIZE))
     setLikedCount(0)
     setDeckReady(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, allBusinesses])
+  }, [category, allBusinesses, prefMap])
 
   useEffect(() => {
     if (allBusinesses.length === 0) return
@@ -154,7 +164,10 @@ export default function Swipe() {
       ? allBusinesses.filter(b => !b._isPromo)
       : allBusinesses.filter(b => b.category === category))
     setPool(visible)
-    setCards(shuffle(visible).slice(0, DECK_SIZE))
+    const sorted = Object.keys(prefMap).length
+      ? personalizeAndSort(visible, prefMap)
+      : shuffle(visible)
+    setCards(sorted.slice(0, DECK_SIZE))
     setLikedCount(0)
     setDeckReady(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -549,6 +562,10 @@ function BusinessCard({ business, isTop, onDetail, userLocation }) {
 
         {business.verified && (
           <div className="card-featured-badge">⭐ Featured</div>
+        )}
+
+        {!business.verified && business._matchScore >= 15 && (
+          <div className="card-match-badge">⚡ Your Vibe</div>
         )}
 
         {allPhotos.length > 1 && (

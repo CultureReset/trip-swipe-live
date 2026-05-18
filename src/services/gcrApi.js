@@ -291,6 +291,93 @@ export async function fetchBusinesses({ limit = 1000 } = {}) {
   return expandedCards
 }
 
+// Fetch live-now businesses — happy hours active, events tonight, specials
+// Pass touristId to personalize sort order by preference match
+export async function fetchLiveNow(touristId = null) {
+  const qs = touristId ? `?tourist_id=${touristId}&limit=20` : '?limit=20'
+  try {
+    const r = await fetch(`${GCR_API}/live-now${qs}`)
+    if (!r.ok) return []
+    const d = await r.json()
+    return d.results || []
+  } catch {
+    return []
+  }
+}
+
+// Fetch this user's preference scores — returns a tag→score map
+export async function fetchPreferences() {
+  const token = localStorage.getItem('gcr_access_token')
+  if (!token) return {}
+  try {
+    const r = await fetch(`${API_BASE}/api/tourist/preferences`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (!r.ok) return {}
+    const d = await r.json()
+    const map = {}
+    for (const s of [...(d.loves || []), ...(d.likes || []), ...(d.dislikes || [])]) {
+      map[s.tag.toLowerCase().trim()] = s.score
+    }
+    return map
+  } catch {
+    return {}
+  }
+}
+
+// Score a card against user preference map — higher = better match
+// Returns a number: positive = good match, negative = bad match, 0 = no data
+export function scoreCard(card, prefMap) {
+  if (!prefMap || !Object.keys(prefMap).length) return 0
+  let score = 0
+  const cardTags = new Set([
+    ...(card.tags || []).map(t => t.toLowerCase().trim()),
+    card.category?.toLowerCase().trim(),
+    card.type?.toLowerCase().trim(),
+  ].filter(Boolean))
+
+  for (const tag of cardTags) {
+    if (prefMap[tag] != null) score += prefMap[tag]
+  }
+  return score
+}
+
+// Sort deck by preference match — blends personalization with discovery randomness
+// Top 60% of deck sorted by match score, bottom 40% random (keeps discovery alive)
+export function personalizeAndSort(cards, prefMap) {
+  if (!prefMap || !Object.keys(prefMap).length) return cards
+
+  const scored = cards.map(c => ({ card: c, score: scoreCard(c, prefMap) }))
+
+  // Separate: has a preference signal vs no signal
+  const hasSignal = scored.filter(s => s.score !== 0)
+  const noSignal  = scored.filter(s => s.score === 0)
+
+  // Sort by score descending (best match first)
+  hasSignal.sort((a, b) => b.score - a.score)
+
+  // Shuffle the no-signal cards for discovery
+  for (let j = noSignal.length - 1; j > 0; j--) {
+    const k = Math.floor(Math.random() * (j + 1));
+    [noSignal[j], noSignal[k]] = [noSignal[k], noSignal[j]]
+  }
+
+  // Interleave: for every 2 matched cards, inject 1 discovery card
+  // This keeps the top of the deck feeling personalized without killing discovery
+  const result = []
+  let mi = 0, ni = 0
+  while (mi < hasSignal.length || ni < noSignal.length) {
+    if (mi < hasSignal.length) result.push(hasSignal[mi++])
+    if (mi < hasSignal.length) result.push(hasSignal[mi++])
+    if (ni < noSignal.length)  result.push(noSignal[ni++])
+  }
+
+  return result.map(s => ({
+    ...s.card,
+    _matchScore: s.score,
+  }))
+}
+
 export async function fetchBusinessBySlug(slug) {
   const r = await fetch(`${GCR_API}/entity/${encodeURIComponent(slug)}`)
   if (!r.ok) throw new Error(`Failed to load ${slug}`)
@@ -298,17 +385,27 @@ export async function fetchBusinessBySlug(slug) {
   const entity = d.entity || {}
   const photos = d.photos || []
   const card = toCard(entity, photos)
+
+  // entity_tags table has the real tags — entity.tags column is often empty
+  const enrichedTags = (d.tags || []).map(t => {
+    try { const p = JSON.parse(t.tag); return p?.tag || t.tag } catch { return t.tag }
+  }).filter(Boolean)
+
   return {
     ...card,
+    tags:            enrichedTags.length ? enrichedTags : card.tags,
+    sections:        d.sections        || [],
     hours:           d.hours           || [],
     features:        d.features        || [],
     perfect_for:     d.perfect_for     || [],
     about_bullets:   d.about_bullets   || [],
     specials:        d.specials        || [],
     events:          d.events          || [],
-    menu:            d.menu            || { sections: [], items: [] },
+    menu:            d.menu            || { sections: [], sub_sections: [], items: [] },
     drinks:          d.drinks          || { sections: [], items: [] },
+    happy_hour:      d.happy_hour      || { sections: [], items: [] },
     happy_hour_items:(d.happy_hour && d.happy_hour.items) || [],
+    booking_slots:   d.booking_slots   || [],
     // activities / experiences
     activities:      d.activities      || [],
     pricing:         d.pricing         || [],
@@ -320,6 +417,6 @@ export async function fetchBusinessBySlug(slug) {
     meeting_points:  d.meeting_points  || [],
     qna:             d.qna             || [],
     // shopping
-    shopping:        d.shopping        || { sections: [], items: [] },
+    shopping:        d.shopping        || { sections: [], sub_sections: [], items: [] },
   }
 }

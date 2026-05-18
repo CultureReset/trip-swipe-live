@@ -160,3 +160,85 @@
 .trending-info { padding: 10px 10px 12px; text-align: left; }
 .trending-name { font-size: 13px; font-weight: 700; color: white; line-height: 1.3; }
 .trending-meta { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+/* ── Live Now row ── */
+.live-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.live-row::-webkit-scrollbar { display: none; }
+
+.live-card {
+  flex-shrink: 0;
+  width: 200px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.live-card:active { background: rgba(255,255,255,0.08); }
+
+.live-card-img {
+  position: relative;
+  height: 110px;
+  background: linear-gradient(135deg, #1a1a2e, #12121f);
+  overflow: hidden;
+}
+.live-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.live-card-img-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(124,106,247,.3), rgba(249,115,22,.2));
+}
+.live-match-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(124,106,247,0.9);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 20px;
+}
+
+.live-card-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-card-signal {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-card-detail {
+  font-size: 11px;
+  color: var(--text3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
