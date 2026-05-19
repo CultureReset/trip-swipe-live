@@ -3,13 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { CATEGORIES } from '../data/mockBusinesses'
 import { fetchBusinesses, fetchLiveNow } from '../services/gcrApi'
+import * as locationService from '../services/locationService'
 import './Home.css'
 
 export default function Home() {
   const navigate = useNavigate()
-  const { tourist, savedPlaces, itinerary } = useApp()
+  const { tourist, savedPlaces, itinerary, seenSlugs, locationSharingEnabled, enableLocationSharing, userId } = useApp()
   const [businesses, setBusinesses] = useState([])
   const [liveNow, setLiveNow] = useState([])
+  const [showLocationBanner, setShowLocationBanner] = useState(false)
+  const [requestingPermission, setRequestingPermission] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -28,11 +31,39 @@ export default function Home() {
     return () => { cancelled = true }
   }, [tourist?.id])
 
+  useEffect(() => {
+    // Show location banner after user has swiped 5+ times and hasn't enabled location sharing
+    if (seenSlugs.length >= 5 && !locationSharingEnabled && userId) {
+      setShowLocationBanner(true)
+    }
+  }, [seenSlugs.length, locationSharingEnabled, userId])
+
   const greeting = () => {
     const h = new Date().getHours()
     if (h < 12) return 'Good morning'
     if (h < 17) return 'Good afternoon'
     return 'Good evening'
+  }
+
+  const handleEnableLocation = async () => {
+    setRequestingPermission(true)
+    try {
+      // Request browser permission
+      const permission = await locationService.requestLocationPermission()
+      if (permission) {
+        // User granted permission, enable location sharing
+        await enableLocationSharing({
+          geofence_radius_miles: 1.0,
+          sms_frequency: 'once_per_day',
+          sms_categories: ['food', 'nightlife', 'activities', 'stay']
+        })
+        setShowLocationBanner(false)
+      }
+    } catch (e) {
+      console.error('Error requesting location:', e)
+    } finally {
+      setRequestingPermission(false)
+    }
   }
 
   return (
@@ -50,6 +81,33 @@ export default function Home() {
           {tourist?.name?.[0]?.toUpperCase() || '?'}
         </button>
       </div>
+
+      {showLocationBanner && (
+        <div className="stay-banner">
+          <span>📍</span>
+          <div>
+            <div className="stay-banner-title">Get personalized nearby offers?</div>
+            <div className="stay-banner-sub">We'll send SMS when you're near places you'll love</div>
+          </div>
+          <div style={{display:'flex',gap:'8px'}}>
+            <button
+              className="stay-banner-btn"
+              onClick={() => setShowLocationBanner(false)}
+              style={{background:'transparent',border:'1px solid rgba(255,255,255,.2)',padding:'6px 12px',borderRadius:'4px'}}
+            >
+              Not Now
+            </button>
+            <button
+              className="stay-banner-btn"
+              onClick={handleEnableLocation}
+              disabled={requestingPermission}
+              style={{padding:'6px 12px'}}
+            >
+              {requestingPermission ? 'Allow...' : 'Allow →'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {tourist?.stay_status === 'looking' && (
         <div className="stay-banner">

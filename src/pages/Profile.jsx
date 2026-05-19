@@ -5,10 +5,11 @@ import './Profile.css'
 
 export default function Profile() {
   const navigate = useNavigate()
-  const { tourist, savedPlaces, itinerary, logout, removeSavedPlace, seenSlugs, resetSeenSlugs, userId } = useApp()
+  const { tourist, savedPlaces, itinerary, logout, removeSavedPlace, seenSlugs, resetSeenSlugs, userId, locationSharingEnabled, enableLocationSharing, disableLocationSharing } = useApp()
   const [companionCount, setCompanionCount] = useState(0)
   const [myPhotos, setMyPhotos] = useState([])
   const [photosLoaded, setPhotosLoaded] = useState(false)
+  const [togglingLocation, setTogglingLocation] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -37,6 +38,25 @@ export default function Profile() {
   function handleLogout() {
     logout()
     navigate('/')
+  }
+
+  async function handleToggleLocation() {
+    setTogglingLocation(true)
+    try {
+      if (locationSharingEnabled) {
+        await disableLocationSharing()
+      } else {
+        await enableLocationSharing({
+          geofence_radius_miles: 1.0,
+          sms_frequency: 'once_per_day',
+          sms_categories: ['food', 'nightlife', 'activities', 'stay']
+        })
+      }
+    } catch (e) {
+      console.error('Error toggling location sharing:', e)
+    } finally {
+      setTogglingLocation(false)
+    }
   }
 
   return (
@@ -112,6 +132,39 @@ export default function Profile() {
           )) || <span className="no-interests">None set yet</span>}
         </div>
         <button className="edit-interests-btn" onClick={() => navigate('/setup/interests')}>Edit Interests</button>
+      </div>
+
+      <div style={{margin:'20px 0',background:'rgba(14,165,233,.08)',border:'1px solid rgba(14,165,233,.2)',borderRadius:14,padding:16}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+          <h3 style={{margin:0,display:'flex',alignItems:'center',gap:8}}>
+            <span>📍</span>
+            <span>Location & Offers</span>
+          </h3>
+          <label style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}}>
+            <input
+              type="checkbox"
+              checked={locationSharingEnabled}
+              onChange={handleToggleLocation}
+              disabled={togglingLocation}
+              style={{cursor:'pointer',width:18,height:18}}
+            />
+            <span style={{fontSize:12,color:'rgba(255,255,255,.7)'}}>
+              {togglingLocation ? 'Updating...' : locationSharingEnabled ? 'On' : 'Off'}
+            </span>
+          </label>
+        </div>
+        {locationSharingEnabled ? (
+          <div style={{fontSize:13,color:'rgba(14,165,233,.9)',lineHeight:1.6}}>
+            ✅ You'll get SMS offers when you're near places you've shown interest in. We use your location every 30 seconds and delete location history after 30 days.
+            <div style={{marginTop:12,fontSize:12,color:'rgba(255,255,255,.5)'}}>
+              📍 Radius: 1 mile | 📨 Frequency: Once per day | 🔒 Privacy-first
+            </div>
+          </div>
+        ) : (
+          <div style={{fontSize:13,color:'rgba(255,255,255,.6)',lineHeight:1.6}}>
+            Enable location sharing to receive personalized SMS offers for places you'll love, sent when you're nearby.
+          </div>
+        )}
       </div>
 
       <div style={{margin:'20px 0'}}>

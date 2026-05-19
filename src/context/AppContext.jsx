@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { API_BASE as API } from '../config'
+import * as locationService from '../services/locationService'
 
 const AppContext = createContext(null)
 
@@ -70,6 +71,7 @@ export function AppProvider({ children }) {
   const [userId, setUserId] = useState(() => localStorage.getItem('gcr_user_id') || null)
   const [seenSlugs, setSeenSlugs] = useState(() => loadLS('gcr_seen', []))
   const [userLocation, setUserLocation] = useState(() => loadLS('gcr_location', null))
+  const [locationSharingEnabled, setLocationSharingEnabled] = useState(() => loadLS('gcr_location_sharing', false))
 
   const seenQueue = useRef([])
   const swipeQueue = useRef([])   // { slug, direction, business_name, category }
@@ -339,6 +341,41 @@ export function AppProvider({ children }) {
     })
   }
 
+  async function enableLocationSharing(settings = {}) {
+    const token = getToken()
+    if (!token) return false
+
+    try {
+      const result = await locationService.enableLocationSharing(token, settings)
+      if (result) {
+        setLocationSharingEnabled(true)
+        localStorage.setItem('gcr_location_sharing', JSON.stringify(true))
+        // Start background tracking
+        locationService.startLocationTracking(token)
+        return true
+      }
+      return false
+    } catch (e) {
+      console.error('Error enabling location sharing:', e)
+      return false
+    }
+  }
+
+  async function disableLocationSharing() {
+    const token = getToken()
+    if (!token) return false
+
+    try {
+      const result = await locationService.disableLocationSharing(token)
+      setLocationSharingEnabled(false)
+      localStorage.setItem('gcr_location_sharing', JSON.stringify(false))
+      return result
+    } catch (e) {
+      console.error('Error disabling location sharing:', e)
+      return false
+    }
+  }
+
   // Geocode hotel name or destination to get lat/lng as fallback
   async function geocodeStay(query) {
     if (!query) return null
@@ -359,18 +396,21 @@ export function AppProvider({ children }) {
   function logout() {
     flushSeen()
     flushSwipes()
+    locationService.stopLocationTracking()
     clearSession()
     localStorage.removeItem('gcr_tourist')
     localStorage.removeItem('gcr_saved')
     localStorage.removeItem('gcr_super')
     localStorage.removeItem('gcr_itinerary')
     localStorage.removeItem('gcr_seen')
+    localStorage.removeItem('gcr_location_sharing')
     setTourist(null)
     setSavedPlaces([])
     setSuperLikedPlaces([])
     setItinerary(null)
     setUserId(null)
     setSeenSlugs([])
+    setLocationSharingEnabled(false)
     seenQueue.current = []
     swipeQueue.current = []
   }
@@ -383,6 +423,7 @@ export function AppProvider({ children }) {
       itinerary, saveItinerary,
       seenSlugs, recordSwipe, resetSeenSlugs,
       userLocation, requestLocation, geocodeStay,
+      locationSharingEnabled, enableLocationSharing, disableLocationSharing,
       userId, logout,
       setSessionFromLogin,
     }}>
