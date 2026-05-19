@@ -401,9 +401,9 @@ export default function BusinessDetail() {
     return () => { cancelled = true }
   }, [slug])
 
-  if (loading) return <div className="page safe-top" style={{ padding: '20px', color: 'white' }}>Loading…</div>
-  if (error)   return <div className="page safe-top" style={{ padding: '20px', color: 'white' }}>Error: {error}</div>
-  if (!b)      return <div className="page safe-top" style={{ padding: '20px', color: 'white' }}>Not found</div>
+  if (loading) return <div className="page safe-top safe-bottom" style={{ padding: '20px', color: 'white' }}>Loading…</div>
+  if (error)   return <div className="page safe-top safe-bottom" style={{ padding: '20px', color: 'white' }}>Error: {error}</div>
+  if (!b)      return <div className="page safe-top safe-bottom" style={{ padding: '20px', color: 'white' }}>Not found</div>
 
   const isSaved = savedPlaces.some(p => p.id === b.id)
   const isActivity = b.category === 'activities'
@@ -427,7 +427,7 @@ export default function BusinessDetail() {
   }
 
   return (
-    <div className="detail-page">
+    <div className="detail-page page safe-top safe-bottom">
 
       {/* ── Hero ── */}
       <div className="detail-hero" style={{ height: 280 }}>

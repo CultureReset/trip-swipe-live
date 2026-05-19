@@ -266,7 +266,7 @@ export default function Swipe() {
   ].filter(Boolean).join(' · ') || 'Gulf Coast'
 
   return (
-    <div className="swipe-page" ref={pageRef}>
+    <div className="swipe-page page safe-top safe-bottom" ref={pageRef}>
       {/* Header */}
       <div className="swipe-header">
         <button className="back-btn-sm close-btn" onClick={closeTrip} aria-label="Close">
