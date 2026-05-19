@@ -420,3 +420,26 @@ export async function fetchBusinessBySlug(slug) {
     shopping:        d.shopping        || { sections: [], sub_sections: [], items: [] },
   }
 }
+
+// Fetch child rental units for a parent property
+export async function fetchChildRentals(parentSlug, filters = {}) {
+  try {
+    const params = new URLSearchParams()
+    if (filters.beds) params.append('beds', filters.beds)
+    if (filters.baths) params.append('baths', filters.baths)
+    if (filters.price_min) params.append('price_min', filters.price_min)
+    if (filters.price_max) params.append('price_max', filters.price_max)
+
+    const qs = params.toString() ? '?' + params.toString() : ''
+    const r = await fetch(`${GCR_API}/entities/${encodeURIComponent(parentSlug)}/children${qs}`)
+    if (!r.ok) return []
+
+    const d = await r.json()
+    const children = d.children || []
+
+    // Convert each child to a card
+    return children.map(entity => toCard(entity, []))
+  } catch {
+    return []
+  }
+}

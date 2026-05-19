@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
-import { fetchBusinessBySlug } from '../services/gcrApi'
+import { fetchBusinessBySlug, fetchChildRentals } from '../services/gcrApi'
 import SwipeCard from '../components/SwipeCard'
 import LocationPicker from '../components/LocationPicker'
 import './BusinessDetail.css'
@@ -356,6 +356,8 @@ export default function BusinessDetail() {
   const [activeGalleryType, setActiveGalleryType] = useState(null)
   const [currentCardIdx, setCurrentCardIdx] = useState(0)
   const [selectedLocation, setSelectedLocation] = useState(null)
+  const [childRentals, setChildRentals] = useState([])
+  const [rentalFilters, setRentalFilters] = useState({ beds: '', baths: '', price_min: '', price_max: '' })
 
   useEffect(() => {
     let cancelled = false
@@ -400,6 +402,18 @@ export default function BusinessDetail() {
 
     return () => { cancelled = true }
   }, [slug])
+
+  // Fetch child rental units if this is a parent property
+  useEffect(() => {
+    if (!b || b.category !== 'stay') return
+    let cancelled = false
+    const loadChildren = async () => {
+      const children = await fetchChildRentals(b.slug, rentalFilters)
+      if (!cancelled) setChildRentals(children)
+    }
+    loadChildren()
+    return () => { cancelled = true }
+  }, [b, rentalFilters])
 
   if (loading) return <div className="page safe-top safe-bottom" style={{ padding: '20px', color: 'white' }}>Loading…</div>
   if (error)   return <div className="page safe-top safe-bottom" style={{ padding: '20px', color: 'white' }}>Error: {error}</div>
@@ -949,6 +963,77 @@ export default function BusinessDetail() {
                 No items in this gallery
               </div>
             ) : null}
+          </div>
+        )}
+
+        {/* ── Child Rental Units (for parent properties) ── */}
+        {b.category === 'stay' && childRentals.length > 0 && (
+          <div className="detail-section">
+            <h3>🏠 Available Rental Units</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12, marginBottom: 20 }}>
+              {childRentals.map(child => (
+                <div
+                  key={child.id}
+                  onClick={() => navigate(`/business/${child.slug}`)}
+                  style={{
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: 12,
+                    padding: 12,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={e => e.target.style.background = 'rgba(255,255,255,0.1)'}
+                  onMouseLeave={e => e.target.style.background = 'rgba(255,255,255,0.05)'}
+                >
+                  {child.hero_image_url && (
+                    <img src={child.hero_image_url} alt={child.name} style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, marginBottom: 8 }} onError={e => { e.target.style.display = 'none' }} />
+                  )}
+                  <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{child.name}</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', marginBottom: 6 }}>{child.type}</div>
+                  {child.bedrooms || child.bathrooms ? (
+                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>
+                      {child.bedrooms && <span>🛏️ {child.bedrooms} bed{child.bedrooms > 1 ? 's' : ''}</span>}
+                      {child.bathrooms && <span> · {child.bathrooms} bath</span>}
+                    </div>
+                  ) : null}
+                  {child.price_range && <div style={{ fontSize: 12, color: '#7c6af7', fontWeight: 600, marginTop: 6 }}>{child.price_range}</div>}
+                  {child.rental_company && <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>via {child.rental_company}</div>}
+                </div>
+              ))}
+            </div>
+
+            {/* Filter controls */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+              <input
+                type="number"
+                placeholder="Min price"
+                value={rentalFilters.price_min}
+                onChange={e => setRentalFilters({ ...rentalFilters, price_min: e.target.value })}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 13 }}
+              />
+              <input
+                type="number"
+                placeholder="Max price"
+                value={rentalFilters.price_max}
+                onChange={e => setRentalFilters({ ...rentalFilters, price_max: e.target.value })}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 13 }}
+              />
+              <input
+                type="number"
+                placeholder="Bedrooms"
+                value={rentalFilters.beds}
+                onChange={e => setRentalFilters({ ...rentalFilters, beds: e.target.value })}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 13 }}
+              />
+              <input
+                type="number"
+                placeholder="Bathrooms"
+                value={rentalFilters.baths}
+                onChange={e => setRentalFilters({ ...rentalFilters, baths: e.target.value })}
+                style={{ padding: 8, borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white', fontSize: 13 }}
+              />
+            </div>
           </div>
         )}
 
