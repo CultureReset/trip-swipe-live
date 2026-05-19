@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
+import { searchProperties } from '../services/gcrApi'
 import { API_BASE as API } from '../config'
 import './Setup.css'
 
@@ -150,9 +151,94 @@ export default function Setup() {
   )
 }
 
+function AutocompleteInput({ value, onChange, placeholder }) {
+  const [suggestions, setSuggestions] = useState([])
+  const [open, setOpen] = useState(false)
+  const inputRef = useRef(null)
+
+  const handleInputChange = async (e) => {
+    const text = e.target.value
+    onChange(text)
+    if (text.length > 0) {
+      const results = await searchProperties(text)
+      setSuggestions(results)
+      setOpen(true)
+    } else {
+      setSuggestions([])
+      setOpen(false)
+    }
+  }
+
+  const selectSuggestion = (suggestion) => {
+    onChange(suggestion.name)
+    setSuggestions([])
+    setOpen(false)
+  }
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        ref={inputRef}
+        className="setup-input"
+        type="text"
+        placeholder={placeholder || ''}
+        value={value || ''}
+        onChange={handleInputChange}
+        onFocus={() => { if (suggestions.length > 0) setOpen(true) }}
+        autoFocus
+      />
+      {open && suggestions.length > 0 && (
+        <div style={{
+          position: 'absolute',
+          top: '100%',
+          left: 0,
+          right: 0,
+          background: 'rgba(18,18,31,0.95)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderTop: 'none',
+          borderRadius: '0 0 12px 12px',
+          maxHeight: 200,
+          overflowY: 'auto',
+          zIndex: 10,
+        }}>
+          {suggestions.map(s => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => selectSuggestion(s)}
+              style={{
+                width: '100%',
+                padding: '12px 16px',
+                textAlign: 'left',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: '1px solid rgba(255,255,255,0.05)',
+                color: 'white',
+                cursor: 'pointer',
+                fontSize: 14,
+                transition: 'background 0.2s',
+              }}
+              onMouseEnter={e => e.target.style.background = 'rgba(124,106,247,0.1)'}
+              onMouseLeave={e => e.target.style.background = 'transparent'}
+            >
+              <div style={{ fontWeight: 500 }}>{s.name}</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>{s.type} · {s.city}</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function QuestionInput({ q, answers, setAnswer }) {
   const val = answers[q.key]
   const opts = Array.isArray(q.options) ? q.options : []
+
+  // Special handling for hotel_name field — autocomplete
+  if (q.key === 'hotel_name') {
+    return <AutocompleteInput value={val || ''} onChange={v => setAnswer(q.key, v)} placeholder={q.placeholder || 'Search hotels...'} />
+  }
 
   switch (q.input_type) {
     case 'text':

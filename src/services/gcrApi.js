@@ -443,3 +443,24 @@ export async function fetchChildRentals(parentSlug, filters = {}) {
     return []
   }
 }
+
+// Search for properties/hotels by name for autocomplete
+export async function searchProperties(query) {
+  if (!query || query.length < 1) return []
+  try {
+    const r = await fetch(`${GCR_API}/entities?search=${encodeURIComponent(query)}&limit=10`)
+    if (!r.ok) return []
+    const d = await r.json()
+    const entities = d.entities || []
+    // Return basic info for autocomplete
+    return entities.map(e => ({
+      id: e.id,
+      slug: e.slug,
+      name: e.name,
+      city: e.city || 'Gulf Coast',
+      type: e.entity_subtype || e.entity_type || 'Property'
+    }))
+  } catch {
+    return []
+  }
+}
