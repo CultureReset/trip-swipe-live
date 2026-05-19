@@ -31,11 +31,18 @@ export default function Auth() {
 
   useEffect(() => {
     const verified = searchParams.get('verified')
+    const inviteToken = searchParams.get('invite')
+
     if (verified === '1') {
       setMode('signin')
       setInfo('Email confirmed! Sign in to continue.')
     } else if (verified === '0') {
       setError('Could not verify — try signing up again.')
+    }
+
+    if (inviteToken) {
+      sessionStorage.setItem('gcr_pending_invite', inviteToken)
+      setMode('signup')
     }
   }, [searchParams])
 

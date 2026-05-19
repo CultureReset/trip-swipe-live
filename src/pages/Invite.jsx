@@ -28,7 +28,7 @@ export default function Invite() {
   async function accept() {
     if (!localStorage.getItem('gcr_access_token')) {
       sessionStorage.setItem('gcr_pending_invite', token)
-      navigate('/auth')
+      navigate(`/auth?invite=${encodeURIComponent(token)}`)
       return
     }
     setBusy(true); setError('')

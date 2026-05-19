@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { fetchBusinessBySlug } from '../services/gcrApi'
+import SwipeCard from '../components/SwipeCard'
+import LocationPicker from '../components/LocationPicker'
 import './BusinessDetail.css'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -349,19 +351,53 @@ export default function BusinessDetail() {
   const [error, setError] = useState(null)
   const [communityPhotos, setCommunityPhotos] = useState([])
   const [heroIdx, setHeroIdx] = useState(0)
+  const [galleries, setGalleries] = useState([])
+  const [galleryItems, setGalleryItems] = useState({})
+  const [activeGalleryType, setActiveGalleryType] = useState(null)
+  const [currentCardIdx, setCurrentCardIdx] = useState(0)
+  const [selectedLocation, setSelectedLocation] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setHeroIdx(0)
-    fetchBusinessBySlug(slug)
-      .then(data => { if (!cancelled) { setB(data); setLoading(false) } })
-      .catch(e => { if (!cancelled) { setError(e.message); setLoading(false) } })
+    setGalleries([])
+    setGalleryItems({})
+    setActiveGalleryType(null)
+    setCurrentCardIdx(0)
+
     const API = import.meta.env.VITE_API_BASE || 'https://cybercheck-api-database.vercel.app'
-    fetch(`${API}/api/gcr/community-photos/${encodeURIComponent(slug)}`)
-      .then(r => r.ok ? r.json() : { photos: [] })
-      .then(d => { if (!cancelled) setCommunityPhotos(d.photos || []) })
-      .catch(() => {})
+
+    Promise.all([
+      fetchBusinessBySlug(slug),
+      fetch(`${API}/api/gcr/community-photos/${encodeURIComponent(slug)}`)
+        .then(r => r.ok ? r.json() : { photos: [] }),
+      fetch(`${API}/api/gcr/entities/${encodeURIComponent(slug)}`)
+        .then(r => r.ok ? r.json() : { galleries: [], items: [] })
+    ])
+      .then(([data, photosData, entityData]) => {
+        if (!cancelled) {
+          setB(data)
+          setCommunityPhotos(photosData.photos || [])
+          setGalleries(entityData.galleries || [])
+          const itemsByGallery = {}
+          let firstGalleryType = null
+          if (entityData.galleries?.length) {
+            entityData.galleries.forEach((g, idx) => {
+              const items = (entityData.items || []).filter(i => i.entity_id === (entityData.entity?.id))
+              itemsByGallery[g.gallery_type] = items
+              if (idx === 0 || items.length > 0) {
+                firstGalleryType = g.gallery_type
+              }
+            })
+          }
+          setGalleryItems(itemsByGallery)
+          if (firstGalleryType) setActiveGalleryType(firstGalleryType)
+          setLoading(false)
+        }
+      })
+      .catch(e => { if (!cancelled) { setError(e.message); setLoading(false) } })
+
     return () => { cancelled = true }
   }, [slug])
 
@@ -834,6 +870,85 @@ export default function BusinessDetail() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* ── Gallery Swiper for Rentals ── */}
+        {galleries.length > 0 && (
+          <div className="detail-section">
+            <h3>Browse Gallery</h3>
+
+            {/* Location picker for rentals */}
+            {activeGalleryType === 'rooms' && (
+              <div style={{ marginBottom: 20 }}>
+                <LocationPicker
+                  onSelect={setSelectedLocation}
+                  initialValue={selectedLocation?.name || ''}
+                />
+                {selectedLocation && (
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>
+                    📍 {selectedLocation.distance}km from {b.name}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Gallery type tabs */}
+            <div className="gallery-tabs">
+              {galleries.map(g => (
+                <button
+                  key={g.id}
+                  className={`gallery-tab ${activeGalleryType === g.gallery_type ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveGalleryType(g.gallery_type)
+                    setCurrentCardIdx(0)
+                  }}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Swipe cards */}
+            {activeGalleryType && galleryItems[activeGalleryType]?.length > 0 ? (
+              <div className="gallery-swiper">
+                {galleryItems[activeGalleryType].map((item, idx) => (
+                  currentCardIdx === idx && (
+                    <SwipeCard
+                      key={item.id || idx}
+                      item={item}
+                      onSwipe={(action) => {
+                        const API = import.meta.env.VITE_API_BASE || 'https://cybercheck-api-database.vercel.app'
+                        const userId = localStorage.getItem('gcr_user_id') || 'anon'
+                        fetch(`${API}/api/gcr/swipe-item`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            user_id: userId,
+                            section_item_id: item.id,
+                            entity_id: b.id,
+                            action,
+                          }),
+                        }).catch(() => {})
+
+                        if (idx < galleryItems[activeGalleryType].length - 1) {
+                          setCurrentCardIdx(idx + 1)
+                        } else {
+                          setCurrentCardIdx(0)
+                        }
+                      }}
+                      onSave={() => {
+                        addSavedPlace?.({ ...b, saved_item: item.id })
+                      }}
+                    />
+                  )
+                ))}
+              </div>
+            ) : activeGalleryType ? (
+              <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>
+                No items in this gallery
+              </div>
+            ) : null}
           </div>
         )}
 
