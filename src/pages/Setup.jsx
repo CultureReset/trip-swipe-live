@@ -119,7 +119,12 @@ export default function Setup() {
       answers: customAnswers,
       setupComplete: true,
     })
-    navigate('/home', { replace: true })
+    // If tourist is looking for accommodation, show them rental properties
+    if (answers.stay_status === 'looking' || answers.stay_status === 'no') {
+      navigate('/swipe/stay', { replace: true })
+    } else {
+      navigate('/home', { replace: true })
+    }
   }
 
   return (
