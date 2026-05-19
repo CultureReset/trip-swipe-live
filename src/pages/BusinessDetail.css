@@ -281,3 +281,35 @@
 .detail-slot-time { font-size: 14px; font-weight: 700; color: white; }
 .detail-slot-label { font-size: 11px; color: var(--primary); margin-top: 2px; }
 .detail-slot-cap { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── Gallery Swiper ── */
+.gallery-tabs {
+  display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding: 4px 0;
+}
+.gallery-tab {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px; padding: 8px 16px; color: rgba(255,255,255,0.7);
+  font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: all 0.2s; flex-shrink: 0;
+}
+.gallery-tab:hover {
+  background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25);
+}
+.gallery-tab.active {
+  background: var(--primary); border-color: var(--primary); color: white;
+}
+
+.gallery-swiper {
+  position: relative; width: 100%; padding: 20px 0;
+}
+
+/* Scroll fix: ensure content isn't cut off at bottom */
+.detail-page {
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.detail-content {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important;
+  flex: 1;
+}
