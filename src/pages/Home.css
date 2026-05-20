@@ -173,7 +173,7 @@
 
 .live-card {
   flex-shrink: 0;
-  width: 200px;
+  width: 280px;
   background: rgba(255,255,255,0.04);
   border: 1px solid rgba(255,255,255,0.1);
   border-radius: 16px;
@@ -186,7 +186,7 @@
 
 .live-card-img {
   position: relative;
-  height: 110px;
+  height: 160px;
   background: linear-gradient(135deg, #1a1a2e, #12121f);
   overflow: hidden;
 }
@@ -214,13 +214,13 @@
 }
 
 .live-card-body {
-  padding: 10px 12px 12px;
+  padding: 14px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 .live-card-name {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: white;
   white-space: nowrap;
@@ -228,7 +228,7 @@
   text-overflow: ellipsis;
 }
 .live-card-signal {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
@@ -236,7 +236,7 @@
   text-overflow: ellipsis;
 }
 .live-card-detail {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text3);
   white-space: nowrap;
   overflow: hidden;
