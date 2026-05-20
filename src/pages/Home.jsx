@@ -162,7 +162,10 @@ export default function Home() {
                 <div className="live-card-body">
                   <div className="live-card-name">{b.name}</div>
                   {b.signals.slice(0, 2).map((sig, i) => (
-                    <div key={i} className="live-card-signal">{sig.label}</div>
+                    <div key={i}>
+                      <div className="live-card-signal">{sig.label}</div>
+                      {sig.status && <div className="live-card-status">{sig.status}</div>}
+                    </div>
                   ))}
                   {b.signals[0]?.detail && (
                     <div className="live-card-detail">{b.signals[0].detail}</div>
