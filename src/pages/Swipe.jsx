@@ -78,6 +78,7 @@ export default function Swipe() {
     ? allBusinesses.filter(b => !b._isPromo) // Exclude promos from 'All' view
     : allBusinesses.filter(b => b.category === category))
     .filter(b => !seenSlugs.includes(b.slug))
+    .filter(b => b.hero_image_url) // Only show businesses with images
 
   function closeTrip() {
     // notify parent iframe if embedded, then go back
