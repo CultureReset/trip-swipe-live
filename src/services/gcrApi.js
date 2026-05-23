@@ -142,7 +142,7 @@ function dedupeBusinesses(raw) {
   })
 }
 
-export async function fetchBusinesses({ limit = 1000 } = {}) {
+export async function fetchBusinesses({ limit = 50 } = {}) {
   const r = await fetch(`${GCR_API}/entities?limit=${limit}`)
   if (!r.ok) throw new Error(`Failed to load businesses (HTTP ${r.status})`)
   const d = await r.json()
