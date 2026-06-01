@@ -97,6 +97,20 @@ export function AppProvider({ children }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Flush pending swipes/seen before page unload to prevent data loss
+  useEffect(() => {
+    function beforeUnload() {
+      flushSeen()
+      flushSwipes()
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    window.addEventListener('pagehide', beforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload)
+      window.removeEventListener('pagehide', beforeUnload)
+    }
+  }, [])
+
   async function hydrateFromApi() {
     try {
       const d = await apiGet('/api/tourist/me')
